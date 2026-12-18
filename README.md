@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/icons/palette.svg" width="56" alt="" />
+  <img src="assets/icons/brush.svg" width="56" alt="" />
   <h1>Painter</h1>
   <p><strong>Generate and edit images with Nano Banana from inside Claude Code, on your own Google plan. Claude writes the prompt, the Antigravity CLI makes the picture, and there is no API key.</strong></p>
 </div>
