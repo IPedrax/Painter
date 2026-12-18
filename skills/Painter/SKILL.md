@@ -90,4 +90,5 @@ There is no choice of model, resolution or transparency. The server picks the mo
 
 - **"Please sign in".** Back to step 1.
 - **HTTP 500 "Internal error encountered" on every image while chat works.** Seen once, on one account, where a different account worked at once. Treat repeated 500s as an account or plan problem, not a prompt problem. Don't loop. Tell the user, and suggest `agy logout` then `agy login` with another account.
+- **"image failed to generate: no image generated in response".** The server answered but sent back no picture. Seen once, on a prompt that named a copyrighted comic character: it failed twice in a row, about 15 seconds each time and with no 500, while an original character in the same scene generated on the first try. So this may be a copyright or content decline. The reason isn't shown and isn't confirmed. Don't loop, and don't reword the same character to get past it: describing a character's costume without the name is the same request under another label. Tell the user, and offer an original design instead.
 - **429 or quota errors.** The plan's limit is reached. Say so and stop.
