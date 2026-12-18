@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "painter",
+  "owner": {
+    "name": "IPedrax"
+  },
+  "metadata": {
+    "description": "Painter: generate and edit images with Nano Banana on your own Google plan, through the Antigravity CLI. Claude writes the prompt, agy makes the picture, no API key."
+  },
+  "plugins": [
+    {
+      "name": "painter",
+      "source": "./",
+      "category": "design",
+      "description": "Checks that agy is installed and signed in, asks once whether to use it, writes a detailed image prompt, passes it to agy unchanged, looks at the result, saves it in the skill's images folder and sends it in the chat. Supports edits with reference images."
+    }
+  ]
+}
