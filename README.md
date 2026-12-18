@@ -16,8 +16,9 @@ Built and tested on **Linux with Claude Code**. It should work anywhere `agy` do
 
 - **Checks `agy` first.** Is it installed, is it signed in? If not, it asks you to fix that. It never signs in for you and never touches `agy`'s credential files.
 - **Asks once.** Before the first image of a session it asks whether to generate with `agy`, unless your request already says so. After a yes it does not ask again.
+- **Asks when the brief is thin.** "Make a logo" leaves too much to guess. If the subject, the use, the style or any exact text is missing, Painter asks up to four short questions in one message, each with a default you can accept, so "go with your defaults" is a full answer. A clear request gets no questions.
 - **Writes the prompt.** Your request is a brief, not a prompt. Painter expands it into subject, setting, framing, light, style and palette, quotes any on-image text, and states what must stay out.
-- **Passes it through unchanged.** The subagent will otherwise rewrite your brief into its own prompt. Painter tells it not to.
+- **Passes it through unchanged.** A subagent handed only a bare brief writes its own prompt, so Painter always sends a finished one and tells the subagent to use it as written.
 - **Checks the result.** It looks at the image against the brief and retries at most twice more if it clearly missed, because each run spends plan quota.
 - **Saves and sends.** Every image goes into the skill's `images/` folder (or wherever you say) and is sent to you in the chat.
 - **Edits.** Hand it an existing image and say what changes and what must stay identical.
@@ -55,7 +56,7 @@ git clone https://github.com/IPedrax/Painter.git && cp -r Painter/skills/Painter
 
 ## <img src="assets/icons/chat.svg" width="20" align="absmiddle" alt="" /> How to use it
 
-Ask in plain words. A tool name is optional.
+Ask in plain words. A tool name is optional. If the request is thin, Painter asks a few quick questions first, each with a default you can accept.
 
 > make me an app icon for a budgeting app, flat, teal, square
 
@@ -73,8 +74,9 @@ Allowed aspect ratios: 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9.
 
 1. **Preflight.** `agy login --status` once per session.
 2. **Confirm.** One line asking to use `agy`, skipped if you already named it.
-3. **Prompt.** Claude writes a 60 to 150 word prompt and picks the aspect ratio for the use.
-4. **Generate.** One headless call, with the prompt in a quoted heredoc so quotes and `$` survive:
+3. **Ask.** If the brief is too thin (no clear subject, use, style or exact text), a few short questions in one message, each with a default you can accept.
+4. **Prompt.** Claude writes a 60 to 150 word prompt and picks the aspect ratio for the use.
+5. **Generate.** One headless call, with the prompt in a quoted heredoc so quotes and `$` survive:
 
    ```bash
    agy --print-timeout 4m --print "$(cat <<'EOF'
@@ -85,7 +87,7 @@ Allowed aspect ratios: 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9.
    )"
    ```
 
-5. **Check, save, send.** `agy` replies with a path under `~/.gemini/antigravity-cli/brain/`. Painter copies the file into `images/`, reads it against your brief, and sends it to the chat.
+6. **Check, save, send.** `agy` replies with a path under `~/.gemini/antigravity-cli/brain/`. Painter copies the file into `images/`, reads it against your brief, and sends it to the chat.
 
 Your prompt, and any reference image you pass, is sent to Google through `agy`. Painter asks before sending anything that looks private.
 
@@ -107,9 +109,10 @@ The prompt, sent through Painter's template:
 
 Small sample, one machine, so read these as observations and not as measurements.
 
-- **The prompt arrived unchanged.** In one run through the template, the prompt recorded in the `generate_image` call matched the one sent, character for character. In earlier runs without the "verbatim" instruction, the subagent sent a longer prompt of its own.
+- **The prompt arrived unchanged.** In two runs, one with the "verbatim" instruction and one without, the prompt recorded in the `generate_image` call matched the one sent, character for character. When I handed the subagent only a one-line brief, it wrote a longer prompt of its own. What Google's server does after the tool call is not visible from here.
 - **Output.** Both images came back as 1024x1024 JPEGs. You cannot choose the model, the resolution or transparency.
 - **One account failed, another worked.** On one Google account, every image call returned HTTP 500 "Internal error encountered" while chat worked, in both the CLI and the IDE. After switching accounts, the first image generated. Painter stops after a repeated 500 and suggests switching accounts, rather than retrying.
+- **The question step.** Checked with three simulated requests, each run by a small model reading `SKILL.md` with no `agy` call. "Make me a logo" got four short questions with defaults. A fully specified banner request got none, only a one-line note of the defaults chosen. "Make my profile photo look better" got a which-photo question and a consent question before uploading. Not yet seen in a live session.
 - **Not tested.** Reference-image edits, and the "agy not installed" and "signed out" paths on a clean machine. They are written from what the CLI printed, not from a clean-room run.
 
 ---

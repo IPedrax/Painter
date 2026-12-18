@@ -1,11 +1,11 @@
 ---
 name: Painter
-description: Painter generates or edits images with Google's Nano Banana through the user's Antigravity CLI (`agy`), using their own Google plan instead of an API key. Use this whenever the user asks to generate, make, create, draw, design or edit an image, picture, illustration, icon, logo, texture, poster, thumbnail, mockup or concept art, or mentions Painter, Nano Banana, Gemini image generation, Antigravity or agy image generation, even if they name no tool. agy is the only generator this skill uses. It checks that agy is installed and signed in, confirms the user wants agy, writes the prompt (Claude's prompt is the point), runs agy headless, looks at the result, saves it in the skill's images folder and sends it in the chat. Not for vector or SVG art, and not for pixel-art scenes built with the pixelcore skill.
+description: Painter generates or edits images with Google's Nano Banana through the user's Antigravity CLI (`agy`), using their own Google plan instead of an API key. Use this whenever the user asks to generate, make, create, draw, design or edit an image, picture, illustration, icon, logo, texture, poster, thumbnail, mockup or concept art, or mentions Painter, Nano Banana, Gemini image generation, Antigravity or agy image generation, even if they name no tool. agy is the only generator this skill uses. It checks that agy is installed and signed in, confirms the user wants agy, asks what is missing when the brief is too thin, writes the prompt (Claude's prompt is the point), runs agy headless, looks at the result, saves it in the skill's images folder and sends it in the chat. Not for vector or SVG art, and not for pixel-art scenes built with the pixelcore skill.
 ---
 
 # Painter
 
-Painter makes images with Nano Banana through `agy`, the Antigravity CLI. `agy` has a built-in `image-generator` subagent. Its `generate_image` tool runs Nano Banana on the user's own plan. This skill writes the prompt, hands it to agy unchanged, checks the picture, saves it and sends it to the user. There is no API key, no paid API tier and no browser.
+Painter makes images with Nano Banana through `agy`, the Antigravity CLI. `agy` has a built-in `image-generator` subagent. Its `generate_image` tool runs Nano Banana on the user's own plan. This skill gets enough detail from the user, writes the prompt, hands it to agy unchanged, checks the picture, saves it and sends it to the user. There is no API key, no paid API tier and no browser.
 
 ## 1. Preflight (once per session, before the first image)
 
@@ -23,9 +23,28 @@ Check again only if a later agy call says to sign in.
 
 agy is the only generator here, and every image draws on the user's plan quota. If the request already names agy, Antigravity, Painter or Nano Banana, or the user has said to default to agy, go ahead. Otherwise ask once, in one line, before the first image: "Generate this with agy (Nano Banana on your Antigravity plan)?" Once they agree, don't ask again that session. If they decline, stop and say this skill has no other backend.
 
-## 3. Write the prompt
+## 3. Get enough detail
 
-The user's request is a brief, not the prompt. Turn it into a short paragraph a photographer or illustrator could act on:
+A short brief ("make a logo") leaves the model to guess, and guesses are where generic images come from. Before writing the prompt, check the request against what an image needs:
+
+- **Subject.** What exactly, plus the details that matter: count, pose or action, key objects.
+- **Use.** Where it will end up (app icon, banner, slide, game asset). This sets the aspect ratio, how much empty space to leave and how simple the style should be.
+- **Style and mood.** Photo, flat illustration, 3D render, watercolor, and the palette or lighting if the user cares.
+- **Text.** Any words that must appear, spelled out exactly.
+- **Edits.** Which image, what changes, what must stay the same.
+
+If the request already gives a clear subject and use, and the rest can be chosen sensibly, don't ask. Pick defaults and say what you picked in one line. If something that would change the picture a lot is missing and can't be inferred, ask before spending quota:
+
+- One message, at most four questions, most important first. Give each a default the user can accept ("Style: flat illustration, teal palette?"), so "go with your defaults" is a complete answer.
+- Use AskUserQuestion when you have it, with your suggested default first. Otherwise ask plain numbered questions.
+- If the generator isn't confirmed yet (step 2), put that question in the same message.
+- Ask once per image. Feedback on a result ("make the boat red") is the new brief: fold it in without re-asking what you already know. If the user says to just do it, use your defaults.
+
+Don't interrogate. A request with a clear subject, style and use needs no questions.
+
+## 4. Write the prompt
+
+Turn what you know into a short paragraph a photographer or illustrator could act on:
 
 - Subject and action, setting, composition and framing, lighting, medium or style, palette. Concrete visual nouns steer an image model better than adjectives like "beautiful".
 - Exact on-image text goes in quotes, with where it sits and the lettering style. Keep it short, because long text is where spelling breaks.
@@ -36,7 +55,7 @@ The user's request is a brief, not the prompt. Turn it into a short paragraph a 
 
 Reference images are uploaded to Google. Confirm with the user before sending anything that looks private.
 
-## 4. Generate
+## 5. Generate
 
 Run from the user's project folder, because agy treats the current directory as its workspace. Give Bash a timeout of at least 300000 ms. Don't add `--dangerously-skip-permissions`, it isn't needed.
 
@@ -51,9 +70,9 @@ EOF
 )"
 ```
 
-The quoted heredoc keeps quotes, `$` and backticks in the prompt intact. The "verbatim" line is there because the subagent otherwise rewrites the brief into its own prompt. In a test the recorded `generate_image` prompt matched the one sent, character for character, but a model still sits between you and the image tool, so that is not a guarantee. One run makes one image. For variations, change the prompt and run again, and tell the user how many runs that is first.
+The quoted heredoc keeps quotes, `$` and backticks in the prompt intact. Always send a finished prompt: a subagent handed only a bare brief writes its own prompt, and then the prompt is no longer yours. The "verbatim" line is cheap insurance. In two tests, with and without it, the `generate_image` prompt recorded by agy matched the one sent, character for character. That is an observation, not a guarantee, and what Google's server does after the tool call isn't visible from here. One run makes one image. For variations, change the prompt and run again, and tell the user how many runs that is first.
 
-## 5. Check, save, send
+## 6. Check, save, send
 
 1. The reply is a path like `~/.gemini/antigravity-cli/brain/<conversation>/<ImageName>_<timestamp>.jpg`. If it has no path, find the newest file: `ls -t ~/.gemini/antigravity-cli/brain/*/*.jpg ~/.gemini/antigravity-cli/brain/*/*.png 2>/dev/null | head -3`.
 2. Save every generated image in this skill's `images/` folder, the one next to this SKILL.md (the skill's base directory is shown when it loads), unless the user asked for another place. Keep the filename agy gave it. It ends in a timestamp, so nothing gets overwritten. Do this for retries too.
